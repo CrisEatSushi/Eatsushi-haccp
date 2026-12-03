@@ -2456,12 +2456,26 @@ function ModuleSemaine({temps,huiles,services,nettoyages,ncs}){
 
 // ══════ PARAMÈTRES ════════════════════════════
 function ModuleSettings({mods,onSaveMods,driveCfg,onSaveDrive,queue,driveErr,onFlush,legal,soucis,agents,onSaveAgents,fourns,onSaveFourns,unites,onSaveUnites,pndPlan,onSavePnd,cellPresets,onSaveCellPresets,cellDlc,onSaveCellDlc,planning,onSavePlanning,alarmCfg,onSaveAlarmCfg,onLogout}){
-  const [section,setSection]=useState("agents");
-  return(
+  const [section,setSection]=useState(null);
+  const ouvrir=(id)=>{ setSection(id); window.scrollTo(0,0); };
+  const warnModules=modulesOffObligatoires(mods).length>0;
+  const warnPhotos=(soucis||[]).some(s=>/photo/i.test(s));
+  const rubriques=[
+    {id:"agents", icon:"👥", label:"Équipe",       sub:"Qui fait les relevés"},
+    {id:"unites", icon:"🌡", label:"Équipements",  sub:"Frigos, congélateurs, plages de T°"},
+    {id:"fourns", icon:"📦", label:"Fournisseurs", sub:"Liste des fournisseurs"},
+    {id:"pnd",    icon:"🧹", label:"Nettoyage",    sub:"Plan de nettoyage et désinfection"},
+    {id:"modules",icon:"🧩", label:"Modules",      sub:"Activer ou désactiver les contrôles", warn:warnModules},
+    {id:"photos", icon:"📷", label:"Photos",       sub:"Google Drive, photos en attente", warn:warnPhotos},
+    ...(modOn(mods,"cellule")?[{id:"cellule",icon:"❄", label:"Cellule", sub:"Préréglages de refroidissement"}]:[]),
+    {id:"alarmes",icon:"🔔", label:"Alarmes",      sub:"Sonneries et planning de service"},
+    {id:"legal",  icon:"📜", label:"Mentions légales", sub:"Textes réglementaires et acceptations"},
+  ];
+  const courante=rubriques.find(r=>r.id===section);
+  if(section && courante) return(
     <div style={{display:"flex",flexDirection:"column",gap:14}}>
-      <div style={{fontSize:28,fontWeight:900,color:"#1e293b"}}>⚙ Paramètres</div>
-      {soucis&&soucis.length>0&&<div style={{background:"#fef2f2",border:"2px solid #fca5a5",borderRadius:12,padding:"10px 14px",fontSize:14,color:"#b91c1c",fontWeight:700,lineHeight:1.6}}>⚠ {soucis.join(" · ")}</div>}
-      <TBar opts={[{id:"modules",label:"🧩 Modules"},{id:"agents",label:"👥 Équipe"},{id:"fourns",label:"📦 Fournisseurs"},{id:"unites",label:"🌡 Équipements"},{id:"pnd",label:"🧹 Nettoyage"},{id:"cellule",label:"❄ Cellule"},{id:"alarmes",label:"🔔 Alarmes"},{id:"photos",label:"📷 Photos"},{id:"legal",label:"📜 Mentions"}]} active={section} onChange={setSection}/>
+      <button onClick={()=>ouvrir(null)} style={{alignSelf:"flex-start",display:"flex",alignItems:"center",gap:6,background:"#fff",border:"1.5px solid #cbd5e1",borderRadius:12,padding:"0 16px",minHeight:52,color:"#1e293b",fontFamily:"inherit",fontSize:16,fontWeight:800,cursor:"pointer"}}>‹ Réglages</button>
+      <div style={{fontSize:26,fontWeight:900,color:"#1e293b"}}>{courante.icon} {courante.label}</div>
       {section==="modules" && <SettingsModules mods={mods} onSave={onSaveMods}/>}
       {section==="photos"  && <SettingsDrive cfg={driveCfg} onSave={onSaveDrive} queue={queue} err={driveErr} onFlush={onFlush}/>}
       {section==="legal"   && <SettingsLegal mods={mods} legal={legal}/>}
@@ -2471,6 +2485,26 @@ function ModuleSettings({mods,onSaveMods,driveCfg,onSaveDrive,queue,driveErr,onF
       {section==="pnd"     && <SettingsPnd     pndPlan={pndPlan} onSave={onSavePnd}/>}
       {section==="cellule" && <SettingsCellule presets={cellPresets} onSave={onSaveCellPresets} dlcJours={cellDlc} onDlc={onSaveCellDlc}/>}
       {section==="alarmes" && <SettingsAlarmes cfg={alarmCfg} onCfg={onSaveAlarmCfg} planning={planning} onPlanning={onSavePlanning}/>}
+      <button onClick={()=>ouvrir(null)} style={{background:"#fff",border:"1.5px solid #cbd5e1",borderRadius:12,minHeight:52,color:"#475569",fontFamily:"inherit",fontSize:16,fontWeight:800,cursor:"pointer"}}>‹ Retour aux réglages</button>
+    </div>
+  );
+  return(
+    <div style={{display:"flex",flexDirection:"column",gap:14}}>
+      <div style={{fontSize:28,fontWeight:900,color:"#1e293b"}}>⚙ Réglages</div>
+      {soucis&&soucis.length>0&&<div style={{background:"#fef2f2",border:"2px solid #fca5a5",borderRadius:12,padding:"10px 14px",fontSize:14,color:"#b91c1c",fontWeight:700,lineHeight:1.6}}>⚠ {soucis.join(" · ")}</div>}
+      <div style={{background:"#fff",border:"1px solid #e2e8f0",borderRadius:14,overflow:"hidden"}}>
+        {rubriques.map((r,i)=>(
+          <button key={r.id} data-rub={r.id} onClick={()=>ouvrir(r.id)} style={{width:"100%",display:"flex",alignItems:"center",gap:12,padding:"12px 14px",minHeight:64,background:"transparent",border:"none",borderTop:i?"1px solid #f1f5f9":"none",fontFamily:"inherit",textAlign:"left",cursor:"pointer"}}>
+            <span style={{fontSize:24,width:32,textAlign:"center",flexShrink:0}}>{r.icon}</span>
+            <span style={{flex:1,minWidth:0}}>
+              <span style={{display:"block",fontSize:17,fontWeight:800,color:"#1e293b"}}>{r.label}</span>
+              <span style={{display:"block",fontSize:13,color:"#64748b",marginTop:2}}>{r.sub}</span>
+            </span>
+            {r.warn&&<span aria-label="À vérifier" style={{width:10,height:10,borderRadius:"50%",background:"#ef4444",flexShrink:0}}/>}
+            <span style={{fontSize:24,color:"#94a3b8",flexShrink:0}}>›</span>
+          </button>
+        ))}
+      </div>
       <ThemeCard/>
       <div className="card" style={{display:"flex",flexDirection:"column",gap:10}}>
         <div style={{fontSize:14,fontWeight:900,color:"#b45309",textTransform:"uppercase",letterSpacing:.5}}>🔐 Mot de passe actuel</div>
